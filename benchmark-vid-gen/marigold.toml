@@ -1,5 +1,4 @@
 [application]
 name = "benchmark-vid-gen"
-version = "0.1.0"
 description = "Time, VRAM and power per clip for every txt2vid model."
 models_yaml = ["models.yaml"]
