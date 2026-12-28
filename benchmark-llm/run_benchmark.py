@@ -118,10 +118,13 @@ def run_one(session, base_url, headers, model, prompt, max_tokens, temperature) 
         row.update(success=False, http_status=submit_resp.status_code, error=f"submit HTTP {submit_resp.status_code}", raw_response=submit_resp.text[:2000])
         return row
 
-    message_id = submit_resp.json()["message_id"]
+    location = submit_resp.headers.get("Location")
+    if not location:
+        row.update(success=False, http_status=submit_resp.status_code, error="submit response has no Location header", raw_response=submit_resp.text[:2000])
+        return row
 
     try:
-        poll_resp = _with_retries(lambda: session.get(f"{base_url}/output/gen/instruct/{message_id}", headers=headers, timeout=30))
+        poll_resp = _with_retries(lambda: session.get(f"{base_url}{location}", headers=headers, timeout=30))
     except Exception as exc:
         row.update(success=False, http_status=None, error=f"{type(exc).__name__} checking status: {exc}", raw_response="")
         return row

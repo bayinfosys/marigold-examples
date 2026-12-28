@@ -31,7 +31,6 @@ import requests
 
 MODEL_TYPE = "txt2img"
 SUBMIT_PATH = "/gen/txt2img"
-STATUS_PATH = "/output/gen/txt2img"
 
 PENDING = {"queued", "processing"}
 
@@ -61,8 +60,8 @@ def list_models(session, base_url: str, model_type: str) -> list[str]:
 def submit(session, base_url: str, body: dict) -> tuple[str, str]:
     """POST a request. Returns (message_id, poll_url).
 
-    The Location header carries the poll URL when the API sets it; the
-    fallback constructs it from the known route shape.
+    The poll URL is the submission's Location header, so the runner
+    follows whatever route layout the API serves.
     """
     resp = session.post(f"{base_url}{SUBMIT_PATH}", json=body, timeout=30)
     resp.raise_for_status()
@@ -70,10 +69,10 @@ def submit(session, base_url: str, body: dict) -> tuple[str, str]:
     message_id = resp.json()["message_id"]
     location = resp.headers.get("Location")
 
-    poll_url = f"{base_url}{location}" if location else \
-        f"{base_url}{STATUS_PATH}/{message_id}"
+    if not location:
+        raise RuntimeError("submit response has no Location header")
 
-    return message_id, poll_url
+    return message_id, f"{base_url}{location}"
 
 
 def poll(session, poll_url: str, interval: float, timeout: float) -> dict:

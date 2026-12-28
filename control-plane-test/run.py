@@ -12,7 +12,8 @@ Checks, in order:
     2. POST /embed/text       )
        POST /embed/image      )  one submit+poll per catalogue model,
        POST /gen/instruct     )  dispatched on the model's declared type
-    3. GET  /output/...      -- poll until complete, print status transitions
+    3. GET  <Location>       -- poll the submission's Location header until
+                                complete, print status transitions
 
 Scope: model listing, embed, and gen/instruct only, deliberately -- no
 /users/ routes, no /eval/, no openai-compat /v1/models (that gets its
@@ -106,10 +107,10 @@ def img2txt_payload(model: str, image_b64: str) -> dict:
 def submit_and_poll(
     base_url: str, headers: dict, mode: str, task: str, model: str, payload: dict, timeout_s: float
 ) -> bool:
-    """POST /{mode}/{task} then poll /output/{mode}/{task}/{message_id}.
+    """POST /{mode}/{task} then poll the route named by its Location header.
 
-    One poll loop for every model type -- output.py's poll route is
-    the same shape regardless of what was submitted.
+    One poll loop for every model type -- the API names the poll route,
+    so the test holds whatever route layout the API serves.
     """
     label = f"{mode}/{task} ({model})"
 
@@ -122,22 +123,25 @@ def submit_and_poll(
         return check(f"POST /{mode}/{task} ({model})", False, f"{submit_resp.status_code}: {submit_resp.text[:300]}")
 
     message_id = submit_resp.json()["message_id"]
+    location = submit_resp.headers.get("Location")
+    if not location:
+        return check(f"POST /{mode}/{task} ({model})", False, "no Location header")
     check(f"POST /{mode}/{task} ({model})", True, f"message_id={message_id}")
 
     last_status = None
     start = time.monotonic()
     while time.monotonic() - start < timeout_s:
         try:
-            poll_resp = requests.get(f"{base_url}/output/{mode}/{task}/{message_id}", headers=headers, timeout=10)
+            poll_resp = requests.get(f"{base_url}{location}", headers=headers, timeout=10)
         except requests.exceptions.RequestException as exc:
-            return check(f"GET /output/{mode}/{task}/...", False, f"{type(exc).__name__}: {exc}")
+            return check(f"GET {location}", False, f"{type(exc).__name__}: {exc}")
 
         if poll_resp.status_code == 202:
             status = "queued"
         elif poll_resp.ok:
             status = poll_resp.json().get("status")
         else:
-            return check(f"GET /output/{mode}/{task}/...", False, f"{poll_resp.status_code}: {poll_resp.text[:300]}")
+            return check(f"GET {location}", False, f"{poll_resp.status_code}: {poll_resp.text[:300]}")
 
         if status != last_status:
             print(f"    status -> {status}  ({time.monotonic() - start:.1f}s)")

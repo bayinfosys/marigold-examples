@@ -33,7 +33,6 @@ import requests
 
 MODEL_TYPE = "txt2vid"
 SUBMIT_PATH = "/gen/txt2vid"
-STATUS_PATH = "/output/gen/txt2vid"
 
 # Substrings in a job's error text that mean the model itself could not be
 # loaded, rather than this particular request failing.
@@ -214,13 +213,19 @@ def run_one(session, base_url, headers, model, prompt, wait_seconds, poll_interv
                    raw_response=submit_resp.text[:2000])
         return row
 
-    message_id = submit_resp.json()["message_id"]
+    location = submit_resp.headers.get("Location")
+    if not location:
+        row.update(success=False, http_status=submit_resp.status_code,
+                   error="submit response has no Location header",
+                   raw_response=submit_resp.text[:2000])
+        return row
+
     deadline = time.time() + wait_seconds
 
     while True:
         try:
             poll_resp = _with_retries(
-                lambda: session.get(f"{base_url}{STATUS_PATH}/{message_id}",
+                lambda: session.get(f"{base_url}{location}",
                                     headers=headers, timeout=30)
             )
         except Exception as exc:
