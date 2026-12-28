@@ -1,0 +1,11 @@
+[application]
+name = "hello-tools"
+description = "Two small operations over HTTP, one of them offered to agents as a tool."
+models_yaml = []
+
+[application.endpoint]
+port = 8080
+tools = ["count_words"]
+
+[execution]
+command = ["python", "main.py"]
