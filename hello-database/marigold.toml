@@ -1,0 +1,13 @@
+[application]
+name = "hello-database"
+description = "A guest book kept in the application's own Postgres database."
+models_yaml = []
+database = true
+
+[application.endpoint]
+port = 8080
+tools = ["read_entries"]
+
+[execution]
+image = "ghcr.io/bayinfosys/marigold-executor-python-api"
+command = ["uvicorn", "main:app"]
