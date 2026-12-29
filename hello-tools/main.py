@@ -8,8 +8,6 @@ agent reads when it chooses a tool.
 
 import os
 
-import uvicorn
-
 from fastapi import FastAPI, Header
 from pydantic import BaseModel, Field
 
@@ -37,8 +35,3 @@ async def count_words(body: Text) -> WordCount:
 async def whoami(x_user_id: str = Header(default="")) -> dict:
     """The application's name, and the user the platform passed on."""
     return {"application": NAME, "user": x_user_id}
-
-
-if __name__ == "__main__":
-    # The platform serves this API under /apps/<name>/api.
-    uvicorn.run(app, host="0.0.0.0", port=8080, root_path=f"/apps/{NAME}/api")

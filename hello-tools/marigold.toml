@@ -8,4 +8,5 @@ port = 8080
 tools = ["count_words"]
 
 [execution]
-command = ["python", "main.py"]
+image = "ghcr.io/bayinfosys/marigold-executor-python-api"
+command = ["uvicorn", "main:app"]
