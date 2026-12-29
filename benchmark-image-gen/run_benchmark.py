@@ -30,7 +30,6 @@ from pathlib import Path
 import requests
 
 MODEL_TYPE = "txt2img"
-SUBMIT_PATH = "/gen/txt2img"
 
 PENDING = {"queued", "processing"}
 
@@ -63,7 +62,7 @@ def submit(session, base_url: str, body: dict) -> tuple[str, str]:
     The poll URL is the submission's Location header, so the runner
     follows whatever route layout the API serves.
     """
-    resp = session.post(f"{base_url}{SUBMIT_PATH}", json=body, timeout=30)
+    resp = session.post(f"{base_url}/models/{MODEL_TYPE}/{body['model']}", json=body, timeout=30)
     resp.raise_for_status()
 
     message_id = resp.json()["message_id"]

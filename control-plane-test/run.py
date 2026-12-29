@@ -9,14 +9,13 @@ run_benchmark.py for the real thing once this passes.
 
 Checks, in order:
     1. GET /models           -- catalogue loaded from models.yaml
-    2. POST /embed/text       )
-       POST /embed/image      )  one submit+poll per catalogue model,
-       POST /gen/instruct     )  dispatched on the model's declared type
+    2. POST /models/<type>/<name> -- one submit+poll per catalogue model,
+                                with a payload for the model's type
     3. GET  <Location>       -- poll the submission's Location header until
                                 complete, print status transitions
 
-Scope: model listing, embed, and gen/instruct only, deliberately -- no
-/users/ routes, no /eval/, no openai-compat /v1/models (that gets its
+Scope: model listing, embeddings, instruct and img2txt only, deliberately -- no
+/users/ routes, no eval types, no openai-compat /v1/models (that gets its
 own tester later). No distinction is made between plain instruct
 models and vision-capable ones -- every instruct model gets the same
 text-only prompt. If a model needs an image to answer meaningfully
@@ -105,28 +104,28 @@ def img2txt_payload(model: str, image_b64: str) -> dict:
 
 
 def submit_and_poll(
-    base_url: str, headers: dict, mode: str, task: str, model: str, payload: dict, timeout_s: float
+    base_url: str, headers: dict, model_type: str, model: str, payload: dict, timeout_s: float
 ) -> bool:
-    """POST /{mode}/{task} then poll the route named by its Location header.
+    """POST to the model, then poll the route named by its Location header.
 
     One poll loop for every model type -- the API names the poll route,
     so the test holds whatever route layout the API serves.
     """
-    label = f"{mode}/{task} ({model})"
+    path = f"/models/{model_type}/{model}"
 
     try:
-        submit_resp = requests.post(f"{base_url}/{mode}/{task}", headers=headers, json=payload, timeout=30)
+        submit_resp = requests.post(f"{base_url}{path}", headers=headers, json=payload, timeout=30)
     except requests.exceptions.RequestException as exc:
-        return check(f"POST /{mode}/{task} ({model})", False, f"{type(exc).__name__}: {exc}")
+        return check(f"POST {path}", False, f"{type(exc).__name__}: {exc}")
 
     if not submit_resp.ok:
-        return check(f"POST /{mode}/{task} ({model})", False, f"{submit_resp.status_code}: {submit_resp.text[:300]}")
+        return check(f"POST {path}", False, f"{submit_resp.status_code}: {submit_resp.text[:300]}")
 
     message_id = submit_resp.json()["message_id"]
     location = submit_resp.headers.get("Location")
     if not location:
-        return check(f"POST /{mode}/{task} ({model})", False, "no Location header")
-    check(f"POST /{mode}/{task} ({model})", True, f"message_id={message_id}")
+        return check(f"POST {path}", False, "no Location header")
+    check(f"POST {path}", True, f"message_id={message_id}")
 
     last_status = None
     start = time.monotonic()
@@ -148,13 +147,13 @@ def submit_and_poll(
             last_status = status
 
         if status == "complete":
-            return check(f"job complete ({label})", True, f"result: {str(poll_resp.json()['result'])[:200]}")
+            return check(f"job complete ({path})", True, f"result: {str(poll_resp.json()['result'])[:200]}")
         if status == "error":
-            return check(f"job complete ({label})", False, f"job errored: {poll_resp.text[:300]}")
+            return check(f"job complete ({path})", False, f"job errored: {poll_resp.text[:300]}")
 
         time.sleep(1.0)
 
-    return check(f"job complete ({label})", False, f"timed out after {timeout_s}s, last status={last_status}")
+    return check(f"job complete ({path})", False, f"timed out after {timeout_s}s, last status={last_status}")
 
 
 def main() -> int:
@@ -183,7 +182,7 @@ def main() -> int:
 
             if mtype == "text-embedding":
                 results.append(submit_and_poll(
-                    args.base_url, headers, "embed", "text", name,
+                    args.base_url, headers, mtype, name,
                     embed_payload(name, "a quick platform test sentence"), args.timeout,
                 ))
 
@@ -191,13 +190,13 @@ def main() -> int:
                 if image_b64 is None:
                     image_b64 = download_image_b64(args.image_url) if args.image_url else _DEFAULT_IMAGE_B64
                 results.append(submit_and_poll(
-                    args.base_url, headers, "embed", "image", name,
+                    args.base_url, headers, mtype, name,
                     embed_payload(name, image_b64), args.timeout,
                 ))
 
             elif mtype == "instruct":
                 results.append(submit_and_poll(
-                    args.base_url, headers, "gen", "instruct", name,
+                    args.base_url, headers, mtype, name,
                     instruct_payload(name), args.timeout,
                 ))
 
@@ -205,7 +204,7 @@ def main() -> int:
                 if image_b64 is None:
                     image_b64 = download_image_b64(args.image_url) if args.image_url else _DEFAULT_IMAGE_B64
                 results.append(submit_and_poll(
-                    args.base_url, headers, "gen", "img2txt", name,
+                    args.base_url, headers, mtype, name,
                     img2txt_payload(name, image_b64), args.timeout,
                 ))
 

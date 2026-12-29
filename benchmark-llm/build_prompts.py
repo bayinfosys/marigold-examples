@@ -16,7 +16,7 @@ editing the TOPICS/templates lists, not writing more prompts.
                        enough for power/VRAM sampling to mean something.
 
 The old fixed_prefix group (testing prefix/KV-cache reuse via a TTFT
-delta) is not included: Marigold's /gen/instruct path doesn't stream,
+delta) is not included: Marigold's instruct submissions don't stream,
 so ttft_seconds is always None here -- that group would write rows with
 no signal in the one column it exists to populate.
 """

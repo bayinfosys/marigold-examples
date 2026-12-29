@@ -110,7 +110,7 @@ def run_one(session, base_url, headers, model, prompt, max_tokens, temperature) 
     row["requested_max_tokens"] = max_tokens
 
     try:
-        submit_resp = _with_retries(lambda: session.post(f"{base_url}/gen/instruct", headers=headers, json=payload, timeout=30))
+        submit_resp = _with_retries(lambda: session.post(f"{base_url}/models/instruct/{model}", headers=headers, json=payload, timeout=30))
     except Exception as exc:
         row.update(success=False, http_status=None, error=f"{type(exc).__name__} on submit: {exc}", raw_response="")
         return row

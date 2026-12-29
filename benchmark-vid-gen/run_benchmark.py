@@ -32,7 +32,6 @@ import requests
 
 
 MODEL_TYPE = "txt2vid"
-SUBMIT_PATH = "/gen/txt2vid"
 
 # Substrings in a job's error text that mean the model itself could not be
 # loaded, rather than this particular request failing.
@@ -199,7 +198,7 @@ def run_one(session, base_url, headers, model, prompt, wait_seconds, poll_interv
 
     try:
         submit_resp = _with_retries(
-            lambda: session.post(f"{base_url}{SUBMIT_PATH}", headers=headers,
+            lambda: session.post(f"{base_url}/models/{MODEL_TYPE}/{model}", headers=headers,
                                  json=payload, timeout=30)
         )
     except Exception as exc:
