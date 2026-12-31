@@ -1,9 +1,9 @@
 """hello-database: an application with a database of its own.
 
 marigold.toml sets `database = true`, so the platform creates a database
-for this application and passes its address as DATABASE_URL. The
-application creates its table as it starts; the entries are still there
-the next time it does.
+for this application and passes its address as
+MARIGOLD_APPLICATION_DATABASE_URL. The application creates its table as it
+starts; the entries are still there the next time it does.
 """
 
 import os
@@ -15,7 +15,7 @@ import psycopg
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
-DATABASE_URL = os.environ["DATABASE_URL"]
+DATABASE_URL = os.environ["MARIGOLD_APPLICATION_DATABASE_URL"]
 
 
 @asynccontextmanager
