@@ -17,8 +17,8 @@ permissions:
 
 jobs:
   registry:
-    uses: bayinfosys/marigold/.github/workflows/registry.yml@v0.9.0
+    uses: bayinfosys/marigold/.github/workflows/registry.yml@v0.9.2
     with:
-      marigold-version: "0.8.1"
+      marigold-version: "0.9.2"
       site-builder: ghcr.io/bayinfosys/jekyll-site-builder:v0.0.2
       deploy: ${{ startsWith(github.ref, 'refs/tags/v') }}
